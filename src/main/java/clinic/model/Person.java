@@ -36,7 +36,6 @@ public abstract class Person {
     }
 
     
-
     public void setEmailAddress(String emailAddress) {
         if (emailAddress == null || !emailAddress.endsWith("@gmail.com")) {
             System.out.println("Invalid email adress.");

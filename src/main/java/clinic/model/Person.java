@@ -19,8 +19,9 @@ public abstract class Person {
     public String getName() { return name; }
     public String getPhoneNumber() { return phoneNumber; }
     public String getEmailAddress() { return emailAddress; }
+    public Date getDateOfBirth() { return dateOfBirth; }
 
-
+    
     public void setName(String name) {
         if (name == null || name.isBlank()) {
             System.out.println("Name cannot be blank.");
@@ -41,5 +42,9 @@ public abstract class Person {
             System.out.println("Invalid email adress.");
         }
         this.emailAddress = emailAddress;
+    }
+
+    public void setDateOfBirth(Date dateOfBirth) {
+        this.dateOfBirth = dateOfBirth;
     }
 }

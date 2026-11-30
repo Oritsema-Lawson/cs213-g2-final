@@ -2,6 +2,7 @@ package clinic.service;
 
 import java.time.LocalDateTime;
 import java.util.ArrayList;
+import java.util.List;
 import java.util.stream.Collectors;
 
 import clinic.exceptions.SchedulingClashException;
@@ -12,13 +13,32 @@ import clinic.model.Staff;
 import clinic.model.enums.AppointmentStatus;
 
 public class AppointmentManager {
-    private ArrayList<Appointment> appointments;
+    private final ArrayList<Appointment> appointments;
+
+    public AppointmentManager() {
+        this(null);
+    }
 
     public AppointmentManager(ArrayList<Appointment> appointments) {
         this.appointments = new ArrayList<>();
 
         if(appointments != null) {
             this.appointments.addAll(appointments);
+        }
+    }
+
+    public List<Appointment> getAppointments() {
+        return new ArrayList<>(appointments);
+    }
+
+    public void setAppointments(List<Appointment> loadedAppointments) {
+        this.appointments.clear();
+        if (loadedAppointments != null) {
+            for (Appointment appointment : loadedAppointments) {
+                if (appointment != null) {
+                    this.appointments.add(appointment);
+                }
+            }
         }
     }
 

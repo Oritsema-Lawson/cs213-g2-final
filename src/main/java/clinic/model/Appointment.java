@@ -58,4 +58,12 @@ public class Appointment{
     public void setStatus(AppointmentStatus status) {
         this.status = status;
     }
+    public boolean overlaps(Appointment other) {
+        if (other == null || startTime == null || endTime == null
+                || other.startTime == null || other.endTime == null) {
+            return false;
+        }
+        return startTime.isBefore(other.endTime) && other.startTime.isBefore(endTime);
+    }
+
 }

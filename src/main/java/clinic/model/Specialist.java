@@ -29,4 +29,9 @@ public class Specialist extends Staff {
     public void setRequiresReferral(boolean requiresReferral) {
         this.requiresReferral = requiresReferral;
     }   
+    // The referral itself will be connected when the team creates a referral model.
+    public boolean canSeePatient(boolean hasReferral) {
+        return !requiresReferral || hasReferral;
+    }
+
 }

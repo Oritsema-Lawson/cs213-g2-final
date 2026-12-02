@@ -2,6 +2,9 @@ package  clinic.model;
 
 import java.util.Date;
 
+import clinic.exceptions.InvalidAssessmentException;
+import clinic.service.TriageAssessor;
+
 import  clinic.model.enums.DegreeOfAid;
 import  clinic.model.enums.RoomType;
 
@@ -28,6 +31,19 @@ public class Nurse extends Staff {
 
     public void setAssignment(RoomType assignment) {
         this.assignment = assignment;
+    }
+
+    public void assessPatient(Patient patient, int a, int b, int c, int d, int e)
+            throws InvalidAssessmentException {
+        if (!isTriageNurse) {
+            throw new IllegalStateException("Only a triage nurse can record an assessment");
+        }
+        if (patient == null) {
+            throw new IllegalArgumentException("Patient is required");
+        }
+        TriageAssessor assessor = new TriageAssessor();
+        patient.setAssessment(assessor.createAssessment(a, b, c, d, e));
+        // Integration point: Clinic registers the patient and adds them to the triage queue.
     }
 
 }

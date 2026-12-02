@@ -4,5 +4,5 @@ public enum DegreeOfAid {
     BASIC_CARE,
     ADVANCED_CARE,
     IMMEDIATE_CARE,
-    TRANSFER
+    TRANSFER_TO_ER
 }

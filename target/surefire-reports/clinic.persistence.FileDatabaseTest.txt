@@ -1,4 +1,0 @@
--------------------------------------------------------------------------------
-Test set: clinic.persistence.FileDatabaseTest
--------------------------------------------------------------------------------
-Tests run: 6, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.055 s -- in clinic.persistence.FileDatabaseTest

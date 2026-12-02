@@ -47,4 +47,9 @@ public abstract class Staff extends Person {
     public void setConsultTime(int consultTime) {
         this.consultTime = consultTime;
     }
+
+    @Override
+    public String toString() {
+        return staffId + " - " + getName() + " (" + getClass().getSimpleName() + ")";
+    }
 }

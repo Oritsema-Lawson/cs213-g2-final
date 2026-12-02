@@ -1,6 +1,76 @@
-package  clinic.model;
+package clinic.model;
 
+import java.time.LocalDateTime;
+
+import clinic.model.enums.AppointmentStatus;
 
 public class Visit {
-    int ID =32;
+    private String visitId;
+    private Patient patient;
+    private Staff attendingStaff;
+    private Room room;
+    private Appointment appointment;
+    private LocalDateTime checkInTime;
+    private String clinicalNotes;
+    private boolean active;
+
+    public Visit(String visitId, Patient patient, Staff attendingStaff, Room room, Appointment linkedAppointment) {
+        this.visitId = visitId;
+        this.patient = patient;
+        this.attendingStaff = attendingStaff;
+        this.room = room;
+        this.appointment = linkedAppointment;
+        this.checkInTime = LocalDateTime.now();
+        this.clinicalNotes = "";
+        this.active = true;
+    }
+
+    public boolean isWalkIn() {
+        return appointment == null;
+    }
+
+    public void addClinicalNotes(String notes) {
+        if (notes == null || notes.isBlank()) {
+            return;
+        }
+        if (this.clinicalNotes.isEmpty()) {
+            this.clinicalNotes = notes.trim();
+        } else {
+            this.clinicalNotes = this.clinicalNotes + "\n" + notes.trim();
+        }
+    }
+
+    public void completeVisit() {
+        this.active = false;
+        if (attendingStaff != null) {
+            attendingStaff.setAvailable(true);
+        }
+        if (room != null) {
+            room.setAvailable(true);
+        }
+        if (appointment != null) {
+            appointment.setStatus(AppointmentStatus.COMPLETED);
+        }
+        if (patient != null) {
+            patient.setClassification("DISCHARGED");
+        }
+    }
+
+    public String getVisitId() { return visitId; }
+    public Patient getPatient() { return patient; }
+    public Staff getAttendingStaff() { return attendingStaff; }
+    public Room getRoom() { return room; }
+    public Appointment getLinkedAppointment() { return appointment; }
+    public LocalDateTime getCheckInTime() { return checkInTime; }
+    public String getClinicalNotes() { return clinicalNotes; }
+    public boolean isActive() { return active; }
+
+    public void setClinicalNotes(String clinicalNotes) {
+        this.clinicalNotes = clinicalNotes == null ? "" : clinicalNotes;
+    }
+
+    @Override
+    public String toString() {
+        return visitId + " - " + (patient != null ? patient.getName() : "Unknown");
+    }
 }

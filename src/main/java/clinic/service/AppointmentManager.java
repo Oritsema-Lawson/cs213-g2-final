@@ -22,7 +22,7 @@ public class AppointmentManager {
     public AppointmentManager(ArrayList<Appointment> appointments) {
         this.appointments = new ArrayList<>();
 
-        if(appointments != null) {
+        if (appointments != null) {
             this.appointments.addAll(appointments);
         }
     }
@@ -33,16 +33,11 @@ public class AppointmentManager {
 
     public void setAppointments(List<Appointment> loadedAppointments) {
         this.appointments.clear();
-        if (loadedAppointments != null) {
-            for (Appointment appointment : loadedAppointments) {
-                if (appointment != null) {
-                    this.appointments.add(appointment);
-                }
-            }
-        }
+        this.appointments.addAll(loadedAppointments);
     }
 
-    public boolean bookAppointment(Patient patient, Staff staff, Room room, LocalDateTime startTime) throws SchedulingClashException {
+    public boolean bookAppointment(Patient patient, Staff staff, Room room, LocalDateTime startTime)
+            throws SchedulingClashException {
         if (patient == null || staff == null || room == null || startTime == null) {
             return false;
         }
@@ -50,31 +45,29 @@ public class AppointmentManager {
         LocalDateTime endTime = startTime.plusMinutes(staff.getConsultTime());
 
         if (appointments.stream()
-                        .filter(x -> x.getStatus() == AppointmentStatus.BOOKED
-                                || x.getStatus() == AppointmentStatus.CONFIRMED)
-                        .filter(x -> x.getAssignedStaff().getStaffId().equals(staff.getStaffId())
-                                || x.getAssignedRoom().getRoomNum().equals(room.getRoomNum()))
-                        .anyMatch(x -> x.getStartTime().isBefore(endTime)
-                                    && startTime.isBefore(x.getEndTime()))) 
+                .filter(x -> x.getStatus() == AppointmentStatus.BOOKED
+                        || x.getStatus() == AppointmentStatus.CONFIRMED)
+                .filter(x -> x.getAssignedStaff().getStaffId().equals(staff.getStaffId())
+                        || x.getAssignedRoom().getRoomNum().equals(room.getRoomNum()))
+                .anyMatch(x -> x.getStartTime().isBefore(endTime)
+                        && startTime.isBefore(x.getEndTime())))
             throw new SchedulingClashException("Booking time clash for staff or room!");
-        
 
         String id = patient.getName().toLowerCase().replace(' ', '-')
                 + "-" + startTime.getDayOfYear()
                 + "-" + startTime.getHour() + String.format("%02d", startTime.getMinute());
 
         appointments.add(
-            new Appointment(id, patient, staff, room, startTime, endTime, AppointmentStatus.BOOKED)
-        );
+                new Appointment(id, patient, staff, room, startTime, endTime, AppointmentStatus.BOOKED));
 
         return true;
     }
 
     public boolean confirmAppointment(String id) {
         Appointment a = findAppointmentById(id);
-        if(a == null)
+        if (a == null)
             return false;
-        
+
         a.setStatus(AppointmentStatus.CONFIRMED);
 
         return true;
@@ -82,9 +75,9 @@ public class AppointmentManager {
 
     public boolean markAppointmentMissed(String id) {
         Appointment a = findAppointmentById(id);
-        if(a == null)
+        if (a == null)
             return false;
-        
+
         a.setStatus(AppointmentStatus.MISSED);
 
         return true;
@@ -92,9 +85,9 @@ public class AppointmentManager {
 
     public boolean completeAppointment(String id) {
         Appointment a = findAppointmentById(id);
-        if(a == null)
+        if (a == null)
             return false;
-        
+
         a.setStatus(AppointmentStatus.COMPLETED);
 
         return true;
@@ -102,9 +95,9 @@ public class AppointmentManager {
 
     public boolean cancelAppointment(String id) {
         Appointment a = findAppointmentById(id);
-        if(a == null)
+        if (a == null)
             return false;
-        
+
         a.setStatus(AppointmentStatus.CANCELLED);
 
         return true;
@@ -121,8 +114,8 @@ public class AppointmentManager {
 
     private Appointment findAppointmentById(String id) {
         return appointments.stream()
-                            .filter(x -> id.equals(x.getAppointmentId()))
-                            .findFirst()
-                            .orElse(null);
+                .filter(x -> id.equals(x.getAppointmentId()))
+                .findFirst()
+                .orElse(null);
     }
 }

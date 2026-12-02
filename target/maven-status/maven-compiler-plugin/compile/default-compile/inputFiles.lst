@@ -22,3 +22,8 @@
 /home/kee/Desktop/Assignments/Object Oriented Programming/cs213-g2-final/src/main/java/clinic/service/Clinic.java
 /home/kee/Desktop/Assignments/Object Oriented Programming/cs213-g2-final/src/main/java/clinic/service/TriageAssessor.java
 /home/kee/Desktop/Assignments/Object Oriented Programming/cs213-g2-final/src/main/java/clinic/service/TriageQueue.java
+/home/kee/Desktop/Assignments/Object Oriented Programming/cs213-g2-final/src/main/java/clinic/ui/AppointmentsTab.java
+/home/kee/Desktop/Assignments/Object Oriented Programming/cs213-g2-final/src/main/java/clinic/ui/ResourcesTab.java
+/home/kee/Desktop/Assignments/Object Oriented Programming/cs213-g2-final/src/main/java/clinic/ui/TriageTab.java
+/home/kee/Desktop/Assignments/Object Oriented Programming/cs213-g2-final/src/main/java/clinic/ui/UiHelper.java
+/home/kee/Desktop/Assignments/Object Oriented Programming/cs213-g2-final/src/main/java/clinic/ui/VisitsTab.java

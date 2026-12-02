@@ -72,6 +72,11 @@ public class TriageQueue {
         queue.offer(p);
     }
 
+    public Patient dequeue() {
+        refreshQueue();
+        return queue.poll();
+    }
+
     public Patient dequeue(Patient p) {
         refreshQueue();
         return queue.poll();

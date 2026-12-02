@@ -29,5 +29,8 @@ public class Room {
         this.available = available;
     }
 
-    
+    @Override
+    public String toString() {
+        return roomNum + " (" + roomType + (available ? ", Free" : ", Busy") + ")";
+    }
 }

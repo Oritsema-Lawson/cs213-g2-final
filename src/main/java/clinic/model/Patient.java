@@ -14,12 +14,12 @@ public class Patient extends Person {
     //constructor
     public Patient (String name, String id, String phoneNumber, String emailAddress, 
                     Date dateOfBirth, String patientId, TriageAssessment assessment, String classification) {
-     super(name, id, phoneNumber, emailAddress, dateOfBirth);
+        super(name, id, phoneNumber, emailAddress, dateOfBirth);
 
-     this.patientId = patientId;
-     this.assessment = assessment; 
-     this.classification = classification; 
-     this.arrivalTime = LocalDateTime.now();
+        this.patientId = patientId;
+        this.assessment = assessment; 
+        this.classification = classification; 
+        this.arrivalTime = LocalDateTime.now();
     }
 
     public String getPatientId() { return patientId; }
@@ -39,5 +39,10 @@ public class Patient extends Person {
     }
     public void setArrivalTime(LocalDateTime arrivalTime) {
         this.arrivalTime = arrivalTime;
+    }
+
+    @Override
+    public String toString() {
+        return patientId + " - " + getName();
     }
 }

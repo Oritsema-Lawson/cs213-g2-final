@@ -1,17 +1,12 @@
 package clinic.persistence;
 
 import java.io.IOException;
-import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.time.Instant;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.Date;
-import java.util.HashMap;
 import java.util.List;
-import java.util.Map;
-import java.util.Objects;
 
 import clinic.model.Appointment;
 import clinic.model.Doctor;
@@ -25,486 +20,242 @@ import clinic.model.enums.AppointmentStatus;
 import clinic.model.enums.DegreeOfAid;
 import clinic.model.enums.RoomType;
 
-// Uses CSV file persistence
 public class FileDatabase implements IDatabase {
-
-    private static final String ROOMS_FILE = "rooms.csv";
-    private static final String PATIENTS_FILE = "patients.csv";
-    private static final String STAFF_FILE = "staff.csv";
-    private static final String APPOINTMENTS_FILE = "appointments.csv";
-
-    private static final String ROOMS_HEADER = "roomNum,roomType,available";
-    private static final String PATIENTS_HEADER = "patientId,name,phoneNumber,emailAddress,dateOfBirth,classification,arrivalTime,aScore,bScore,cScore,dScore,eScore";
-    private static final String STAFF_HEADER = "staffType,staffId,name,phoneNumber,emailAddress,dateOfBirth,department,degreeOfAid,available,consultTime,"
-            + "isTriageNurse,assignment,officeRoomNum,licenseNumber,canAuthorizeTransfer,specialization,requiresReferral";
-    private static final String APPOINTMENTS_HEADER = "appointmentId,patientId,staffId,roomNum,startTime,endTime,status";
 
     private final Path dataDirectory;
 
     public FileDatabase(String directoryPath) {
-        this(Path.of(Objects.requireNonNull(directoryPath, "directoryPath cannot be null")));
-    }
-
-    public FileDatabase(Path dataDirectory) {
-        this.dataDirectory = Objects.requireNonNull(dataDirectory, "dataDirectory cannot be null");
-    }
-
-    public Path getDataDirectory() {
-        return dataDirectory;
+        this.dataDirectory = Path.of(directoryPath);
     }
 
     @Override
-    public void saveRooms(List<Room> rooms) throws IOException {
+    public void saveRooms(List<Room> rooms) {
         List<String> lines = new ArrayList<>();
-        lines.add(ROOMS_HEADER);
-
-        if (rooms != null) {
-            for (Room room : rooms) {
-                if (room == null) {
-                    continue;
-                }
-                lines.add(toCsvLine(
-                        room.getRoomNum(),
-                        enumToString(room.getRoomType()),
-                        Boolean.toString(room.isAvailable())));
-            }
+        lines.add("roomNum,roomType,available");
+        for (Room r : rooms) {
+            lines.add(toCsv(r.getRoomNum(), r.getRoomType(), r.isAvailable()));
         }
-
-        writeLines(dataDirectory.resolve(ROOMS_FILE), lines);
+        writeCsv("rooms.csv", lines);
     }
 
     @Override
-    public List<Room> loadRooms() throws IOException {
+    public List<Room> loadRooms() {
         List<Room> rooms = new ArrayList<>();
-        for (List<String> row : readCsvRecords(dataDirectory.resolve(ROOMS_FILE))) {
-            if (row.size() < 3) {
-                continue;
-            }
-            String roomNum = row.get(0);
-            RoomType roomType = parseEnum(RoomType.class, row.get(1));
-            boolean available = Boolean.parseBoolean(row.get(2));
-            rooms.add(new Room(roomNum, roomType, available));
+        for (String[] row : readCsv("rooms.csv")) {
+            RoomType type = RoomType.valueOf(row[1]);
+            boolean available = Boolean.parseBoolean(row[2]);
+            rooms.add(new Room(row[0], type, available));
         }
         return rooms;
     }
 
     @Override
-    public void savePatients(List<Patient> patients) throws IOException {
+    public void savePatients(List<Patient> patients) {
         List<String> lines = new ArrayList<>();
-        lines.add(PATIENTS_HEADER);
-
-        if (patients != null) {
-            for (Patient patient : patients) {
-                if (patient == null) {
-                    continue;
-                }
-                TriageAssessment assessment = patient.getAssessment();
-                lines.add(toCsvLine(
-                        patient.getPatientId(),
-                        patient.getName(),
-                        patient.getPhoneNumber(),
-                        patient.getEmailAddress(),
-                        dateToString(patient.getDateOfBirth()),
-                        patient.getClassification(),
-                        dateTimeToString(patient.getArrivalTime()),
-                        assessment != null ? Integer.toString(assessment.aScore) : "",
-                        assessment != null ? Integer.toString(assessment.bScore) : "",
-                        assessment != null ? Integer.toString(assessment.cScore) : "",
-                        assessment != null ? Integer.toString(assessment.dScore) : "",
-                        assessment != null ? Integer.toString(assessment.eScore) : ""));
+        lines.add("patientId,name,phone,email,dob,classification,arrivalTime,aScore,bScore,cScore,dScore,eScore");
+        for (Patient p : patients) {
+            String dob = formatDate(p.getDateOfBirth());
+            TriageAssessment a = p.getAssessment();
+            if (a == null) {
+                lines.add(toCsv(p.getPatientId(), p.getName(), p.getPhoneNumber(), p.getEmailAddress(),
+                        dob, p.getClassification(), p.getArrivalTime(), "", "", "", "", ""));
+            } else {
+                lines.add(toCsv(p.getPatientId(), p.getName(), p.getPhoneNumber(), p.getEmailAddress(),
+                        dob, p.getClassification(), p.getArrivalTime(),
+                        a.aScore, a.bScore, a.cScore, a.dScore, a.eScore));
             }
         }
-
-        writeLines(dataDirectory.resolve(PATIENTS_FILE), lines);
+        writeCsv("patients.csv", lines);
     }
 
     @Override
-    public List<Patient> loadPatients() throws IOException {
+    public List<Patient> loadPatients() {
         List<Patient> patients = new ArrayList<>();
-        for (List<String> row : readCsvRecords(dataDirectory.resolve(PATIENTS_FILE))) {
-            if (row.size() < 12) {
-                continue;
-            }
-            String patientId = row.get(0);
-            String name = row.get(1);
-            String phoneNumber = emptyToNull(row.get(2));
-            String emailAddress = emptyToNull(row.get(3));
-            Date dateOfBirth = parseDate(row.get(4));
-            String classification = emptyToNull(row.get(5));
-            LocalDateTime arrivalTime = parseDateTime(row.get(6));
+        for (String[] row : readCsv("patients.csv")) {
+            Date dob = parseDate(row[4]);
+            LocalDateTime arrival = row[6].isEmpty() ? null : LocalDateTime.parse(row[6]);
 
             TriageAssessment assessment = null;
-            if (!row.get(7).isEmpty()) {
+            if (!row[7].isEmpty()) {
                 assessment = new TriageAssessment(
-                        Integer.parseInt(row.get(7)),
-                        Integer.parseInt(row.get(8)),
-                        Integer.parseInt(row.get(9)),
-                        Integer.parseInt(row.get(10)),
-                        Integer.parseInt(row.get(11)));
+                        Integer.parseInt(row[7]),
+                        Integer.parseInt(row[8]),
+                        Integer.parseInt(row[9]),
+                        Integer.parseInt(row[10]),
+                        Integer.parseInt(row[11]));
             }
 
-            Patient patient = new Patient(
-                    name, patientId, phoneNumber, emailAddress,
-                    dateOfBirth, patientId, assessment, classification);
-            patient.setArrivalTime(arrivalTime);
-            patients.add(patient);
+            Patient p = new Patient(row[1], row[0], row[2], row[3], dob, row[0], assessment, row[5]);
+            p.setArrivalTime(arrival);
+            patients.add(p);
         }
         return patients;
     }
 
     @Override
-    public void saveStaff(List<Staff> staff) throws IOException {
+    public void saveStaff(List<Staff> staffList) {
         List<String> lines = new ArrayList<>();
-        lines.add(STAFF_HEADER);
-
-        if (staff != null) {
-            for (Staff member : staff) {
-                if (member == null) {
-                    continue;
-                }
-                String staffType;
-                String isTriageNurse = "";
-                String assignment = "";
-                String officeRoomNum = "";
-                String licenseNumber = "";
-                String canAuthorizeTransfer = "";
-                String specialization = "";
-                String requiresReferral = "";
-
-                if (member instanceof Nurse nurse) {
-                    staffType = "NURSE";
-                    isTriageNurse = Boolean.toString(nurse.isTriageNurse());
-                    assignment = enumToString(nurse.getAssignment());
-                } else if (member instanceof Doctor doctor) {
-                    staffType = "DOCTOR";
-                    officeRoomNum = doctor.getOffice() != null ? doctor.getOffice().getRoomNum() : "";
-                    licenseNumber = doctor.getLicenseNumber();
-                    canAuthorizeTransfer = Boolean.toString(doctor.isCanAuthorizeTransfer());
-                } else if (member instanceof Specialist specialist) {
-                    staffType = "SPECIALIST";
-                    specialization = specialist.getSpecialization();
-                    requiresReferral = Boolean.toString(specialist.requiresReferral());
-                } else {
-                    throw new IOException("Unsupported Staff subclass: " + member.getClass().getName());
-                }
-
-                lines.add(toCsvLine(
-                        staffType,
-                        member.getStaffId(),
-                        member.getName(),
-                        member.getPhoneNumber(),
-                        member.getEmailAddress(),
-                        dateToString(member.getDateOfBirth()),
-                        member.getDepartment(),
-                        enumToString(member.getDegreeOfAid()),
-                        Boolean.toString(member.isAvailable()),
-                        Integer.toString(member.getConsultTime()),
-                        isTriageNurse,
-                        assignment,
-                        officeRoomNum,
-                        licenseNumber,
-                        canAuthorizeTransfer,
-                        specialization,
-                        requiresReferral));
+        lines.add(
+                "type,staffId,name,phone,email,dob,department,degreeOfAid,available,consultTime,extra1,extra2,extra3");
+        for (Staff s : staffList) {
+            String dob = formatDate(s.getDateOfBirth());
+            if (s instanceof Nurse) {
+                Nurse n = (Nurse) s;
+                lines.add(toCsv("NURSE", s.getStaffId(), s.getName(), s.getPhoneNumber(), s.getEmailAddress(),
+                        dob, s.getDepartment(), s.getDegreeOfAid(), s.isAvailable(), s.getConsultTime(),
+                        n.isTriageNurse(), n.getAssignment()));
+            } else if (s instanceof Doctor) {
+                Doctor d = (Doctor) s;
+                String officeNum = d.getOffice() == null ? "" : d.getOffice().getRoomNum();
+                lines.add(toCsv("DOCTOR", s.getStaffId(), s.getName(), s.getPhoneNumber(), s.getEmailAddress(),
+                        dob, s.getDepartment(), s.getDegreeOfAid(), s.isAvailable(), s.getConsultTime(),
+                        officeNum, d.getLicenseNumber(), d.isCanAuthorizeTransfer()));
+            } else if (s instanceof Specialist) {
+                Specialist sp = (Specialist) s;
+                lines.add(toCsv("SPECIALIST", s.getStaffId(), s.getName(), s.getPhoneNumber(), s.getEmailAddress(),
+                        dob, s.getDepartment(), s.getDegreeOfAid(), s.isAvailable(), s.getConsultTime(),
+                        sp.getSpecialization(), sp.requiresReferral()));
             }
         }
-
-        writeLines(dataDirectory.resolve(STAFF_FILE), lines);
+        writeCsv("staff.csv", lines);
     }
 
     @Override
-    public List<Staff> loadStaff(List<Room> rooms) throws IOException {
-        Map<String, Room> roomsByNum = indexRooms(rooms);
-        List<Staff> staff = new ArrayList<>();
+    public List<Staff> loadStaff(List<Room> rooms) {
+        List<Staff> staffList = new ArrayList<>();
+        for (String[] row : readCsv("staff.csv")) {
+            String type = row[0];
+            String id = row[1];
+            String name = row[2];
+            String phone = row[3];
+            String email = row[4];
+            Date dob = parseDate(row[5]);
+            String dept = row[6];
+            DegreeOfAid aid = row[7].isEmpty() ? null : DegreeOfAid.valueOf(row[7]);
+            boolean available = Boolean.parseBoolean(row[8]);
+            int consultTime = Integer.parseInt(row[9]);
 
-        for (List<String> row : readCsvRecords(dataDirectory.resolve(STAFF_FILE))) {
-            if (row.size() < 17) {
-                continue;
-            }
-            String staffType = row.get(0);
-            String staffId = row.get(1);
-            String name = row.get(2);
-            String phoneNumber = emptyToNull(row.get(3));
-            String emailAddress = emptyToNull(row.get(4));
-            Date dateOfBirth = parseDate(row.get(5));
-            String department = emptyToNull(row.get(6));
-            DegreeOfAid degreeOfAid = parseEnum(DegreeOfAid.class, row.get(7));
-            boolean available = Boolean.parseBoolean(row.get(8));
-            int consultTime = Integer.parseInt(row.get(9));
-
-            Staff member;
-            switch (staffType) {
-                case "NURSE" -> {
-                    boolean isTriageNurse = Boolean.parseBoolean(row.get(10));
-                    RoomType assignment = parseEnum(RoomType.class, row.get(11));
-                    member = new Nurse(
-                            name, staffId, phoneNumber, emailAddress, department,
-                            degreeOfAid, dateOfBirth, isTriageNurse, assignment);
-                }
-                case "DOCTOR" -> {
-                    String officeRoomNum = row.get(12);
-                    Room office = officeRoomNum.isEmpty() ? null : roomsByNum.get(officeRoomNum);
-                    String licenseNumber = emptyToNull(row.get(13));
-                    boolean canAuthorizeTransfer = Boolean.parseBoolean(row.get(14));
-                    member = new Doctor(
-                            name, staffId, phoneNumber, emailAddress, department,
-                            dateOfBirth, office, licenseNumber, canAuthorizeTransfer);
-                }
-                case "SPECIALIST" -> {
-                    String specialization = emptyToNull(row.get(15));
-                    boolean requiresReferral = Boolean.parseBoolean(row.get(16));
-                    member = new Specialist(
-                            name, staffId, phoneNumber, emailAddress, department,
-                            degreeOfAid, dateOfBirth, specialization, requiresReferral);
-                }
-                default -> {
-                    System.err.println("Skipping unknown staffType in " + STAFF_FILE + ": " + staffType);
-                    continue;
-                }
+            Staff member = null;
+            if (type.equals("NURSE")) {
+                RoomType assignment = row[11].isEmpty() ? null : RoomType.valueOf(row[11]);
+                member = new Nurse(name, id, phone, email, dept, aid, dob, Boolean.parseBoolean(row[10]), assignment);
+            } else if (type.equals("DOCTOR")) {
+                Room office = findRoom(rooms, row[10]);
+                member = new Doctor(name, id, phone, email, dept, dob, office, row[11], Boolean.parseBoolean(row[12]));
+            } else if (type.equals("SPECIALIST")) {
+                member = new Specialist(name, id, phone, email, dept, aid, dob, row[10], Boolean.parseBoolean(row[11]));
             }
 
-            member.setAvailable(available);
-            member.setConsultTime(consultTime);
-            staff.add(member);
+            if (member != null) {
+                member.setAvailable(available);
+                member.setConsultTime(consultTime);
+                staffList.add(member);
+            }
         }
-
-        return staff;
+        return staffList;
     }
 
     @Override
-    public void saveAppointments(List<Appointment> appointments) throws IOException {
+    public void saveAppointments(List<Appointment> appointments) {
         List<String> lines = new ArrayList<>();
-        lines.add(APPOINTMENTS_HEADER);
-
-        if (appointments != null) {
-            for (Appointment appointment : appointments) {
-                if (appointment == null) {
-                    continue;
-                }
-                String patientId = appointment.getPatient() != null ? appointment.getPatient().getPatientId() : "";
-                String staffId = appointment.getAssignedStaff() != null ? appointment.getAssignedStaff().getStaffId()
-                        : "";
-                String roomNum = appointment.getAssignedRoom() != null ? appointment.getAssignedRoom().getRoomNum()
-                        : "";
-
-                lines.add(toCsvLine(
-                        appointment.getAppointmentId(),
-                        patientId,
-                        staffId,
-                        roomNum,
-                        dateTimeToString(appointment.getStartTime()),
-                        dateTimeToString(appointment.getEndTime()),
-                        enumToString(appointment.getStatus())));
-            }
+        lines.add("appointmentId,patientId,staffId,roomNum,startTime,endTime,status");
+        for (Appointment a : appointments) {
+            lines.add(toCsv(
+                    a.getAppointmentId(),
+                    a.getPatient().getPatientId(),
+                    a.getAssignedStaff().getStaffId(),
+                    a.getAssignedRoom().getRoomNum(),
+                    a.getStartTime(),
+                    a.getEndTime(),
+                    a.getStatus()));
         }
-
-        writeLines(dataDirectory.resolve(APPOINTMENTS_FILE), lines);
+        writeCsv("appointments.csv", lines);
     }
 
     @Override
-    public List<Appointment> loadAppointments(List<Patient> patients, List<Staff> staff, List<Room> rooms)
-            throws IOException {
-        Map<String, Patient> patientsById = indexPatients(patients);
-        Map<String, Staff> staffById = indexStaff(staff);
-        Map<String, Room> roomsByNum = indexRooms(rooms);
-
+    public List<Appointment> loadAppointments(List<Patient> patients, List<Staff> staff, List<Room> rooms) {
         List<Appointment> appointments = new ArrayList<>();
-        for (List<String> row : readCsvRecords(dataDirectory.resolve(APPOINTMENTS_FILE))) {
-            if (row.size() < 7) {
-                continue;
-            }
-            String appointmentId = row.get(0);
-            Patient patient = patientsById.get(row.get(1));
-            Staff assignedStaff = staffById.get(row.get(2));
-            Room assignedRoom = roomsByNum.get(row.get(3));
-
-            if (patient == null || assignedStaff == null || assignedRoom == null) {
-                System.err.println("Skipping appointment '" + appointmentId
-                        + "' due to missing referenced patient/staff/room.");
+        for (String[] row : readCsv("appointments.csv")) {
+            Patient patient = findPatient(patients, row[1]);
+            Staff assignedStaff = findStaff(staff, row[2]);
+            Room room = findRoom(rooms, row[3]);
+            if (patient == null || assignedStaff == null || room == null) {
                 continue;
             }
 
-            LocalDateTime startTime = parseDateTime(row.get(4));
-            LocalDateTime endTime = parseDateTime(row.get(5));
-            AppointmentStatus status = parseEnum(AppointmentStatus.class, row.get(6));
-
-            appointments.add(new Appointment(
-                    appointmentId, patient, assignedStaff, assignedRoom, startTime, endTime, status));
+            LocalDateTime start = LocalDateTime.parse(row[4]);
+            LocalDateTime end = LocalDateTime.parse(row[5]);
+            AppointmentStatus status = AppointmentStatus.valueOf(row[6]);
+            appointments.add(new Appointment(row[0], patient, assignedStaff, room, start, end, status));
         }
         return appointments;
     }
 
-    private static Map<String, Room> indexRooms(List<Room> rooms) {
-        Map<String, Room> map = new HashMap<>();
-        if (rooms != null) {
-            for (Room room : rooms) {
-                if (room != null && room.getRoomNum() != null) {
-                    map.put(room.getRoomNum(), room);
-                }
-            }
+    private void writeCsv(String fileName, List<String> lines) {
+        try {
+            Files.createDirectories(dataDirectory);
+            Files.write(dataDirectory.resolve(fileName), lines);
+        } catch (IOException e) {
+            e.printStackTrace();
         }
-        return map;
     }
 
-    private static Map<String, Patient> indexPatients(List<Patient> patients) {
-        Map<String, Patient> map = new HashMap<>();
-        if (patients != null) {
-            for (Patient patient : patients) {
-                if (patient != null && patient.getPatientId() != null) {
-                    map.put(patient.getPatientId(), patient);
-                }
-            }
-        }
-        return map;
-    }
-
-    private static Map<String, Staff> indexStaff(List<Staff> staff) {
-        Map<String, Staff> map = new HashMap<>();
-        if (staff != null) {
-            for (Staff member : staff) {
-                if (member != null && member.getStaffId() != null) {
-                    map.put(member.getStaffId(), member);
-                }
-            }
-        }
-        return map;
-    }
-
-    private void writeLines(Path file, List<String> lines) throws IOException {
-        Files.createDirectories(dataDirectory);
-        String content = String.join(System.lineSeparator(), lines) + System.lineSeparator();
-        Files.writeString(file, content, StandardCharsets.UTF_8);
-    }
-
-    private List<List<String>> readCsvRecords(Path file) throws IOException {
+    private List<String[]> readCsv(String fileName) {
+        List<String[]> rows = new ArrayList<>();
+        Path file = dataDirectory.resolve(fileName);
         if (!Files.exists(file)) {
-            return List.of();
+            return rows;
         }
-        String content = Files.readString(file, StandardCharsets.UTF_8);
-        List<List<String>> allRows = parseCsv(content);
-        if (allRows.size() <= 1) {
-            return List.of();
-        }
-        // Skip header row (index 0)
-        return allRows.subList(1, allRows.size());
-    }
-
-    private static String toCsvLine(String... fields) {
-        StringBuilder sb = new StringBuilder();
-        for (int i = 0; i < fields.length; i++) {
-            if (i > 0) {
-                sb.append(',');
-            }
-            sb.append(escapeCsv(fields[i]));
-        }
-        return sb.toString();
-    }
-
-    private static String escapeCsv(String value) {
-        if (value == null) {
-            return "";
-        }
-        boolean needsQuotes = value.indexOf(',') >= 0
-                || value.indexOf('"') >= 0
-                || value.indexOf('\n') >= 0
-                || value.indexOf('\r') >= 0;
-        if (!needsQuotes) {
-            return value;
-        }
-        return "\"" + value.replace("\"", "\"\"") + "\"";
-    }
-
-    private static List<List<String>> parseCsv(String content) {
-        List<List<String>> rows = new ArrayList<>();
-        List<String> currentRow = new ArrayList<>();
-        StringBuilder currentField = new StringBuilder();
-        boolean inQuotes = false;
-        boolean sawQuote = false;
-
-        int i = 0;
-        int len = content.length();
-        while (i < len) {
-            char c = content.charAt(i);
-            if (inQuotes) {
-                if (c == '"') {
-                    if (i + 1 < len && content.charAt(i + 1) == '"') {
-                        currentField.append('"');
-                        i += 2;
-                    } else {
-                        inQuotes = false;
-                        i++;
-                    }
-                } else {
-                    currentField.append(c);
-                    i++;
-                }
-            } else {
-                if (c == '"') {
-                    inQuotes = true;
-                    sawQuote = true;
-                    i++;
-                } else if (c == ',') {
-                    currentRow.add(currentField.toString());
-                    currentField.setLength(0);
-                    sawQuote = false;
-                    i++;
-                } else if (c == '\r' || c == '\n') {
-                    if (c == '\r' && i + 1 < len && content.charAt(i + 1) == '\n') {
-                        i += 2;
-                    } else {
-                        i++;
-                    }
-                    if (!currentRow.isEmpty() || currentField.length() > 0 || sawQuote) {
-                        currentRow.add(currentField.toString());
-                        rows.add(currentRow);
-                        currentRow = new ArrayList<>();
-                        currentField.setLength(0);
-                        sawQuote = false;
-                    }
-                } else {
-                    currentField.append(c);
-                    i++;
+        try {
+            List<String> lines = Files.readAllLines(file);
+            for (int i = 1; i < lines.size(); i++) {
+                if (!lines.get(i).isBlank()) {
+                    rows.add(lines.get(i).split(",", -1));
                 }
             }
+        } catch (IOException e) {
+            e.printStackTrace();
         }
-
-        if (!currentRow.isEmpty() || currentField.length() > 0 || sawQuote) {
-            currentRow.add(currentField.toString());
-            rows.add(currentRow);
-        }
-
         return rows;
     }
 
-    // -------------------------------------------------------------------------
-    // Type Conversion Helpers
-    // -------------------------------------------------------------------------
-
-    private static String emptyToNull(String value) {
-        return (value == null || value.isEmpty()) ? null : value;
+    private String toCsv(Object... fields) {
+        String[] parts = new String[fields.length];
+        for (int i = 0; i < fields.length; i++) {
+            parts[i] = fields[i] == null ? "" : fields[i].toString();
+        }
+        return String.join(",", parts);
     }
 
-    private static String dateToString(Date date) {
-        return date == null ? "" : date.toInstant().toString();
+    private String formatDate(Date date) {
+        return date == null ? "" : Long.toString(date.getTime());
     }
 
-    private static Date parseDate(String value) {
-        return (value == null || value.isEmpty()) ? null : Date.from(Instant.parse(value));
+    private Date parseDate(String value) {
+        return value.isEmpty() ? null : new Date(Long.parseLong(value));
     }
 
-    private static String dateTimeToString(LocalDateTime dateTime) {
-        return dateTime == null ? "" : dateTime.toString();
+    private Room findRoom(List<Room> rooms, String roomNum) {
+        for (Room r : rooms) {
+            if (r.getRoomNum().equals(roomNum))
+                return r;
+        }
+        return null;
     }
 
-    private static LocalDateTime parseDateTime(String value) {
-        return (value == null || value.isEmpty()) ? null : LocalDateTime.parse(value);
+    private Patient findPatient(List<Patient> patients, String id) {
+        for (Patient p : patients) {
+            if (p.getPatientId().equals(id))
+                return p;
+        }
+        return null;
     }
 
-    private static String enumToString(Enum<?> value) {
-        return value == null ? "" : value.name();
-    }
-
-    private static <E extends Enum<E>> E parseEnum(Class<E> enumType, String value) {
-        return (value == null || value.isEmpty()) ? null : Enum.valueOf(enumType, value);
+    private Staff findStaff(List<Staff> staff, String id) {
+        for (Staff s : staff) {
+            if (s.getStaffId().equals(id))
+                return s;
+        }
+        return null;
     }
 }

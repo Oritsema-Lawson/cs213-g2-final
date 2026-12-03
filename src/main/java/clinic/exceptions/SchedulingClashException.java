@@ -1,7 +1,7 @@
 package clinic.exceptions;
 
 public class SchedulingClashException extends Exception {
-    SchedulingClashException(String m) {
+    public SchedulingClashException(String m) {
         super(m);
     }
 }

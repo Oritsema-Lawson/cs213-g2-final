@@ -15,6 +15,6 @@ public class TriageAssessment {
         this.dScore = dScore;
         this.eScore = eScore;
 
-        this.emergency = aScore > 5 || bScore > 5 || cScore > 5 || dScore > 5 || eScore > 5;
+        this.emergency = aScore > 7 || bScore > 6 || cScore > 6 || dScore > 6 || eScore > 6;
     }
 }

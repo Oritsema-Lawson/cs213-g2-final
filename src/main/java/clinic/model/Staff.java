@@ -21,6 +21,7 @@ public abstract class Staff extends Person {
         this.maxDegreeOfAid = maxDegreeOfAid;
         this.available = true;
     }
+  
 
     public DegreeOfAid getMaxDegreeOfAid() { return maxDegreeOfAid; }
     public boolean available() { return available(); }
@@ -45,4 +46,16 @@ public abstract class Staff extends Person {
                 + (available ? " [on duty]" : " [off duty]");
     }
 
+    public boolean canProvideAid(DegreeOfAid degreeOfAid) {
+        return this.degreeOfAid.ordinal() >= degreeOfAid.ordinal() ? true : false;
+    }
+
+    public void setConsultTime(int consultTime) {
+        this.consultTime = consultTime;
+    }
+
+    @Override
+    public String toString() {
+        return staffId + " - " + getName() + " (" + getClass().getSimpleName() + ")";
+    }
 }

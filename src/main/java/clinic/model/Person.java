@@ -23,8 +23,9 @@ public abstract class Person {
     public String getId() {return getId; }
     public String getPhoneNumber() { return phoneNumber; }
     public String getEmailAddress() { return emailAddress; }
+    public Date getDateOfBirth() { return dateOfBirth; }
 
-
+    
     public void setName(String name) {
         if (name == null || name.isBlank()) {
             throw new IllegalArgumentException("Name cannot be blank");
@@ -46,7 +47,7 @@ public abstract class Person {
         this.phoneNumber = phoneNumber;
     }
 
-
+    
     public void setEmailAddress(String emailAddress) {
         if (emailAddress == null || !emailAddress.endsWith("@gmail.com")) {
             throw new IllegalArgumentException("Invalid email address.");

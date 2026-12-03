@@ -1,6 +1,7 @@
-# Compiled class file
+# Compiled class file / Maven build output
 *.class
 out/
+target/
 
 # Log file
 *.log

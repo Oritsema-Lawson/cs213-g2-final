@@ -23,6 +23,7 @@ import javafx.scene.layout.GridPane;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.VBox;
+import javafx.stage.Window;
 
 public class TriageTab extends BorderPane {
 
@@ -88,6 +89,10 @@ public class TriageTab extends BorderPane {
         scoreGrid.addRow(3, new Label("D - Disability (x1):"), dBox);
         scoreGrid.addRow(4, new Label("E - Exposure (x1):"), eBox);
 
+        Button ezTriageBtn = new Button("EzTriage");
+        ezTriageBtn.setMaxWidth(Double.MAX_VALUE);
+        ezTriageBtn.setOnAction(ev -> handleEzTriage());
+
         Button triageBtn = new Button("Register & Triage");
         triageBtn.setMaxWidth(Double.MAX_VALUE);
         triageBtn.setOnAction(ev -> handleRegisterAndTriage());
@@ -106,6 +111,7 @@ public class TriageTab extends BorderPane {
                 UiHelper.sectionTitle("ABCDE Triage Scores (0 - 10)"),
                 scoreGrid,
                 previewLabel,
+                ezTriageBtn,
                 triageBtn,
                 registerOnlyBtn,
                 clearBtn);
@@ -328,5 +334,21 @@ public class TriageTab extends BorderPane {
         allPatientsTable.getItems().setAll(clinic.getPatients());
         queueTable.refresh();
         allPatientsTable.refresh();
+    }
+
+    public void handleEzTriage() {
+        Window parent = getScene() == null ? null : getScene().getWindow();
+        EzTriagePopup tr = new EzTriagePopup(parent);
+        int[] res = tr.showPopup();
+
+        if(res == null)
+            return;
+
+        aBox.setValue(res[0]);
+        bBox.setValue(res[1]);
+        cBox.setValue(res[2]);
+        dBox.setValue(res[3]);
+        eBox.setValue(res[4]);
+        updateScorePreview();
     }
 }

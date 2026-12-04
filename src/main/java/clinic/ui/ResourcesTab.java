@@ -64,7 +64,8 @@ public class ResourcesTab extends VBox {
     private VBox buildRoomsSection() {
         roomsTable.getColumns().add(UiHelper.column("Room #", 120, Room::getRoomNum));
         roomsTable.getColumns().add(UiHelper.column("Room Type", 200, r -> r.getRoomType().name()));
-        roomsTable.getColumns().add(UiHelper.column("Availability", 130, r -> r.isAvailable() ? "Available" : "Occupied"));
+        roomsTable.getColumns()
+                .add(UiHelper.column("Availability", 130, r -> r.isAvailable() ? "Available" : "Occupied"));
         roomsTable.setPrefHeight(155);
         roomsTable.setPlaceholder(new Label("No rooms configured."));
 
@@ -185,10 +186,14 @@ public class ResourcesTab extends VBox {
                 return;
             }
         }
-        clinic.getRooms().add(new Room(num, roomTypeBox.getValue(), true));
-        roomNumField.clear();
-        app.refreshAll();
-        app.showStatus("Added room " + num + ".");
+        try {
+            clinic.getRooms().add(new Room(num, roomTypeBox.getValue(), true));
+            roomNumField.clear();
+            app.refreshAll();
+            app.showStatus("Added room " + num + ".");
+        } catch (IllegalArgumentException ex) {
+            app.showStatus(ex.getMessage());
+        }
     }
 
     private void handleToggleRoom() {
@@ -200,6 +205,7 @@ public class ResourcesTab extends VBox {
         selected.setAvailable(!selected.isAvailable());
         app.refreshAll();
         app.showStatus("Room " + selected.getRoomNum() + " is now " + (selected.isAvailable() ? "Available" : "Occupied") + ".");
+
     }
 
     private void handleAddStaff() {
@@ -223,15 +229,20 @@ public class ResourcesTab extends VBox {
         String role = roleBox.getValue();
 
         Staff member;
-        if ("NURSE".equals(role)) {
-            member = new Nurse(name, id, phone, email, dept,
-                    aidBox.getValue(), dob, flagCheckBox.isSelected(), nurseStationBox.getValue());
-        } else if ("DOCTOR".equals(role)) {
-            member = new Doctor(name, id, phone, email, dept,
-                    dob, doctorOfficeBox.getValue(), extraTextField.getText().trim(), flagCheckBox.isSelected());
-        } else {
-            member = new Specialist(name, id, phone, email, dept,
-                    aidBox.getValue(), dob, extraTextField.getText().trim(), flagCheckBox.isSelected());
+        try {
+            if ("NURSE".equals(role)) {
+                member = new Nurse(name, id, phone, email, dept,
+                        aidBox.getValue(), dob, flagCheckBox.isSelected(), nurseStationBox.getValue());
+            } else if ("DOCTOR".equals(role)) {
+                member = new Doctor(name, id, phone, email, dept,
+                        dob, doctorOfficeBox.getValue(), extraTextField.getText(), flagCheckBox.isSelected());
+            } else {
+                member = new Specialist(name, id, phone, email, dept,
+                        aidBox.getValue(), dob, extraTextField.getText(), flagCheckBox.isSelected());
+            }
+        } catch (IllegalArgumentException ex) {
+            app.showStatus(ex.getMessage());
+            return;
         }
 
         clinic.getStaff().add(member);

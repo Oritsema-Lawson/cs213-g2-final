@@ -14,7 +14,7 @@ public class Appointment{
 
     public Appointment(String appointmentId, Patient patient, Staff assignedStaff, Room assignedRoom,
             LocalDateTime startTime, LocalDateTime endTime, AppointmentStatus status) {
-        this.appointmentId = appointmentId;
+        setAppointmentId(appointmentId);
         this.patient = patient;
         this.assignedStaff = assignedStaff;
         this.assignedRoom = assignedRoom;
@@ -31,8 +31,11 @@ public class Appointment{
     public LocalDateTime getEndTime() { return endTime; }
     public AppointmentStatus getStatus() { return status; }
 
-    public void setAppointmentId(String appointmentId) {
-        this.appointmentId = appointmentId;
+    public final void setAppointmentId(String appointmentId) {
+        if (appointmentId == null || appointmentId.isBlank()) {
+            throw new IllegalArgumentException("Appointment ID cannot be blank or null.");
+        }
+        this.appointmentId = appointmentId.strip();
     }
     
     public void setPatient(Patient patient) {

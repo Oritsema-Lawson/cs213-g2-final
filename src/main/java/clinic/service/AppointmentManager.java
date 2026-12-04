@@ -33,7 +33,9 @@ public class AppointmentManager {
 
     public void setAppointments(List<Appointment> loadedAppointments) {
         this.appointments.clear();
-        this.appointments.addAll(loadedAppointments);
+        if (loadedAppointments != null) {
+            this.appointments.addAll(loadedAppointments);
+        }
     }
 
     public boolean bookAppointment(Patient patient, Staff staff, Room room, LocalDateTime startTime)
@@ -113,8 +115,12 @@ public class AppointmentManager {
     }
 
     private Appointment findAppointmentById(String id) {
+        if (id == null) {
+            return null;
+        }
+        String trimmed = id.strip();
         return appointments.stream()
-                .filter(x -> id.equals(x.getAppointmentId()))
+                .filter(x -> trimmed.equals(x.getAppointmentId()))
                 .findFirst()
                 .orElse(null);
     }

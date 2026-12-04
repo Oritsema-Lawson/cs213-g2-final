@@ -10,7 +10,7 @@ import clinic.model.Patient;
 
 public class TriageQueue {
 
-    private PriorityQueue<Patient> queue;
+    private final PriorityQueue<Patient> queue;
     //How long one has to wait before their score goes up by 1
     private static final long MINUTES_PER_WAIT = 5;
 
@@ -25,6 +25,15 @@ public class TriageQueue {
                         return Integer.compare(s2, s1);
                     }
 
+                    if (p1.getArrivalTime() == null && p2.getArrivalTime() == null) {
+                        return 0;
+                    }
+                    if (p1.getArrivalTime() == null) {
+                        return 1;
+                    }
+                    if (p2.getArrivalTime() == null) {
+                        return -1;
+                    }
                     return p1.getArrivalTime().compareTo(p2.getArrivalTime());
                 }
         );
@@ -58,7 +67,7 @@ public class TriageQueue {
     }
 
     public void refreshQueue() {
-        List<Patient> temp = new ArrayList(queue);
+        List<Patient> temp = new ArrayList<>(queue);
         queue.clear();
         queue.addAll(temp);
     }

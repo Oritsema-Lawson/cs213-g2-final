@@ -1,8 +1,8 @@
-package  clinic.model;
+package clinic.model;
 
 import java.util.Date;
 
-import  clinic.model.enums.DegreeOfAid;
+import clinic.model.enums.DegreeOfAid;
 
 public class Specialist extends Staff {
     private String specialization;
@@ -12,21 +12,20 @@ public class Specialist extends Staff {
             DegreeOfAid degreeOfAid, Date dateOfBirth, String specialization,
             boolean requiresReferral) {
         super(name, staffId, phoneNumber, emailAddress, department, degreeOfAid, dateOfBirth, 45);
-
-        this.specialization = specialization;
+        setSpecialization(specialization);
         this.requiresReferral = requiresReferral;
     }
 
-    public Specialist() { }
+    public Specialist() {}
 
     public String getSpecialization() { return specialization; }
-    public boolean requiresReferral() { return requiresReferral; }   
+    public boolean requiresReferral() { return requiresReferral; }
 
-    public void setSpecialization(String specialization) {
-        this.specialization = specialization;
+    public final void setSpecialization(String specialization) {
+        this.specialization = specialization == null ? "" : specialization.strip();
     }
-    
+
     public void setRequiresReferral(boolean requiresReferral) {
         this.requiresReferral = requiresReferral;
-    }   
+    }
 }

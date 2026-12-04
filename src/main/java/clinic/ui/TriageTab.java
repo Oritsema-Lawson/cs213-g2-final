@@ -215,14 +215,22 @@ public class TriageTab extends BorderPane {
             return null;
         }
 
-        for (Patient existing : clinic.getPatients()) {
-            if (existing.getPatientId().equals(id)) {
-                existing.setName(name);
-                return existing;
+        try {
+            for (Patient existing : clinic.getPatients()) {
+                if (existing.getPatientId().equals(id)) {
+                    existing.setName(name);
+                    existing.setPhoneNumber(phoneField.getText());
+                    existing.setEmailAddress(emailField.getText());
+                    existing.setDateOfBirth(dob);
+                    return existing;
+                }
             }
+            return new Patient(name, id, phoneField.getText(), emailField.getText(),
+                    dob, id, null, "Registered");
+        } catch (IllegalArgumentException ex) {
+            app.showStatus(ex.getMessage());
+            return null;
         }
-        return new Patient(name, id, phoneField.getText().trim(), emailField.getText().trim(),
-                dob, id, null, "Registered");
     }
 
     private void handleRegisterAndTriage() {

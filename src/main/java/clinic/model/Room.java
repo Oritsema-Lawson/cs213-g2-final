@@ -1,6 +1,6 @@
-package  clinic.model;
+package clinic.model;
 
-import  clinic.model.enums.RoomType;
+import clinic.model.enums.RoomType;
 
 public class Room {
     private String roomNum;
@@ -8,8 +8,8 @@ public class Room {
     private boolean available;
 
     public Room(String roomNum, RoomType roomType, boolean available) {
-        this.roomNum = roomNum;
-        this.roomType = roomType;
+        setRoomNum(roomNum);
+        setRoomType(roomType);
         this.available = available;
     }
 
@@ -17,14 +17,20 @@ public class Room {
     public RoomType getRoomType() { return roomType; }
     public boolean isAvailable() { return available; }
 
-   
-
-    public void setRoomNum(String roomNum) {
-        this.roomNum = roomNum;
+    public final void setRoomNum(String roomNum) {
+        if (roomNum == null || roomNum.isBlank()) {
+            throw new IllegalArgumentException("Room number cannot be blank or null.");
+        }
+        this.roomNum = roomNum.strip();
     }
-    public void setRoomType(RoomType roomType) {
+
+    public final void setRoomType(RoomType roomType) {
+        if (roomType == null) {
+            throw new IllegalArgumentException("Room type cannot be null.");
+        }
         this.roomType = roomType;
     }
+
     public void setAvailable(boolean available) {
         this.available = available;
     }

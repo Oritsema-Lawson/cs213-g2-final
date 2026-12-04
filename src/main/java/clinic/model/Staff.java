@@ -1,25 +1,26 @@
-package  clinic.model;
+package clinic.model;
 
 import java.util.Date;
 
-import  clinic.model.enums.DegreeOfAid;
+import clinic.model.enums.DegreeOfAid;
 
 public abstract class Staff extends Person {
     private String staffId;
     private String department;
-    private boolean available; 
+    private boolean available;
     private int consultTime;
     private DegreeOfAid degreeOfAid;
-    
-    public Staff(){}
-    
-    public Staff(String name, String staffId, String phoneNumber, String emailAddress, String department, DegreeOfAid degreeOfAid, Date dateOfBirth, int consultTime) {
+
+    public Staff() {}
+
+    public Staff(String name, String staffId, String phoneNumber, String emailAddress,
+                 String department, DegreeOfAid degreeOfAid, Date dateOfBirth, int consultTime) {
         super(name, staffId, phoneNumber, emailAddress, dateOfBirth);
-        this.staffId = staffId;
-        this.department = department;
+        setStaffId(staffId);
+        setDepartment(department);
+        setConsultTime(consultTime);
         this.degreeOfAid = degreeOfAid;
         this.available = true;
-        this.consultTime = consultTime;
     }
 
     public String getStaffId() { return staffId; }
@@ -28,23 +29,32 @@ public abstract class Staff extends Person {
     public boolean isAvailable() { return available; }
     public int getConsultTime() { return consultTime; }
 
-    public void setStaffId(String staffId) {
-        this.staffId = staffId;
+    public final void setStaffId(String staffId) {
+        if (staffId == null || staffId.isBlank()) {
+            throw new IllegalArgumentException("Staff ID cannot be blank or null.");
+        }
+        this.staffId = staffId.strip();
     }
 
-    public void setDepartment(String department) {
-        this.department = department;
+    public final void setDepartment(String department) {
+        this.department = department == null ? "" : department.strip().toUpperCase();
     }
 
     public void setAvailable(boolean available) {
         this.available = available;
     }
 
-    public boolean canProvideAid(DegreeOfAid degreeOfAid) {
-        return this.degreeOfAid.ordinal() >= degreeOfAid.ordinal() ? true : false;
+    public boolean canProvideAid(DegreeOfAid requiredAid) {
+        if (this.degreeOfAid == null || requiredAid == null) {
+            return false;
+        }
+        return this.degreeOfAid.ordinal() >= requiredAid.ordinal();
     }
 
-    public void setConsultTime(int consultTime) {
+    public final void setConsultTime(int consultTime) {
+        if (consultTime <= 0) {
+            throw new IllegalArgumentException("Consultation time must be positive.");
+        }
         this.consultTime = consultTime;
     }
 

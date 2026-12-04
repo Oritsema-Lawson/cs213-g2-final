@@ -5,17 +5,20 @@ import java.time.LocalDateTime;
 import clinic.model.enums.AppointmentStatus;
 
 public class Visit {
-    private String visitId;
-    private Patient patient;
-    private Staff attendingStaff;
-    private Room room;
-    private Appointment appointment;
-    private LocalDateTime checkInTime;
+    private final String visitId;
+    private final Patient patient;
+    private final Staff attendingStaff;
+    private final Room room;
+    private final Appointment appointment;
+    private final LocalDateTime checkInTime;
     private String clinicalNotes;
     private boolean active;
 
     public Visit(String visitId, Patient patient, Staff attendingStaff, Room room, Appointment linkedAppointment) {
-        this.visitId = visitId;
+        if (visitId == null || visitId.isBlank()) {
+            throw new IllegalArgumentException("Visit ID cannot be blank or null.");
+        }
+        this.visitId = visitId.strip();
         this.patient = patient;
         this.attendingStaff = attendingStaff;
         this.room = room;
@@ -30,9 +33,9 @@ public class Visit {
     }
 
     public void addClinicalNotes(String notes) {
-        if (notes == null || notes.isBlank()) {
+        if (notes == null || notes.isBlank())
             return;
-        }
+        
         if (this.clinicalNotes.isEmpty()) {
             this.clinicalNotes = notes.trim();
         } else {
@@ -66,7 +69,7 @@ public class Visit {
     public boolean isActive() { return active; }
 
     public void setClinicalNotes(String clinicalNotes) {
-        this.clinicalNotes = clinicalNotes == null ? "" : clinicalNotes;
+        this.clinicalNotes = clinicalNotes == null ? "" : clinicalNotes.strip();
     }
 
     @Override
